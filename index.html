@@ -232,7 +232,7 @@ html,body{height:100%;background:linear-gradient(160deg,#1A1210 0%,#0D0D0D 40%,#
 <div id="toast" class="toast" style="display:none"></div>
 
 <script>
-window.APP_VERSION = '2026.11.25-1';
+window.APP_VERSION = '2026.12.22-1';
 
 // =====================================================================
 // CONFIG
@@ -599,7 +599,7 @@ function renderForm() {
         <div class="field-group"><label>Adresse</label><input type="text" id="f-hotel-adresse" value="${escapeHtml(p.hotel_adresse)}"></div>
         <div class="field-group"><label>Téléphone</label><input type="text" id="f-hotel-tel" value="${escapeHtml(p.hotel_tel)}"></div>
         <div class="field-row">
-          <div class="field-group"><label>Heure d'arrivée (jour 1, dépose bagages)</label><input type="time" id="f-hotel-heure-arrivee" value="${escapeHtml(p.hotel_heure_arrivee||'')}"></div>
+          <div class="field-group"><label>Heure d'arrivée (jour 1, dépose bagages) — vide = pas de passage à l'hôtel avant les magasins</label><input type="time" id="f-hotel-heure-arrivee" value="${escapeHtml(p.hotel_heure_arrivee||'')}"></div>
           <div class="field-group"><label>Heure de départ (dernier jour, check-out)</label><input type="time" id="f-hotel-heure-depart" value="${escapeHtml(p.hotel_heure_depart||'')}"></div>
         </div>
       </div>
@@ -1153,7 +1153,7 @@ function buildDisplayItems(p, ji, nJours) {
         detail: [t.compagnie, t.ref ? `Réf. ${t.ref}` : ''].filter(Boolean).join(', '),
       });
     }
-    if (p.hotel_nom && nJours > 1) {
+    if (p.hotel_nom && nJours > 1 && p.hotel_heure_arrivee) { // passage à l'hôtel le jour 1 seulement si l'heure de dépose des bagages est renseignée
       items.push({ kind: 'hotel', heure_debut: p.hotel_heure_arrivee || '', heure_fin: '', nom: p.hotel_nom, detail: [p.hotel_adresse, p.hotel_tel].filter(Boolean).join(' \u00b7 ') + ' - dépose bagages' });
     }
   }
@@ -1244,7 +1244,7 @@ async function buildPassageMapImage(p, geoByKey) {
     const etapes = jours[ji].etapes || [];
 
     if (ji === 0 && gareAllerGeo) mainPoints.push({ lat: gareAllerGeo.lat, lon: gareAllerGeo.lon });
-    if (hotelGeo) mainPoints.push({ lat: hotelGeo.lat, lon: hotelGeo.lon }); // départ du matin depuis l'hôtel
+    if (hotelGeo && (ji > 0 || p.hotel_heure_arrivee)) mainPoints.push({ lat: hotelGeo.lat, lon: hotelGeo.lon }); // départ du matin depuis l'hôtel (jour 1 : seulement s'il y a une dépose de bagages)
 
     for (let ei = 0; ei < etapes.length; ei++) {
       const geo = geoByKey[`${ji}-${ei}`];
